@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .cart-items {
+            margin-bottom: 20px;
+        }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background: #fafafa;
+        }
+
+        .item-image {
+            width: 80px;
+            height: 80px;
+            background: #ddd;
+            border-radius: 5px;
+            flex-shrink: 0;
+        }
+
+        .item-details {
+            flex: 1;
+        }
+
+        .item-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .item-price {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .item-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 5px;
+        }
+
+        .quantity-control button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            padding: 0 5px;
+            transition: color 0.2s;
+        }
+
+        .quantity-control button:hover {
+            color: #333;
+        }
+
+        .quantity-display {
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .heart-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            color: #ccc;
+            transition: color 0.2s;
+        }
+
+        .heart-btn.liked {
+            color: #e74c3c;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+
+        .item-total {
+            min-width: 80px;
+            text-align: right;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .cart-summary {
+            border-top: 2px solid #eee;
+            padding-top: 15px;
+            text-align: right;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 30px;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .summary-label {
+            color: #666;
+        }
+
+        .summary-value {
+            font-weight: bold;
+            min-width: 100px;
+            text-align: right;
+            color: #333;
+        }
+
+        .total-row {
+            font-size: 20px;
+            color: #27ae60;
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Shopping Cart</h1>
+        <div class="cart-items" id="cartItems"></div>
+        <div class="cart-summary">
+            <div class="summary-row">
+                <span class="summary-label">Subtotal:</span>
+                <span class="summary-value" id="subtotal">$0.00</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">Tax:</span>
+                <span class="summary-value" id="tax">$0.00</span>
+            </div>
+            <div class="summary-row total-row">
+                <span class="summary-label">Total:</span>
+                <span class="summary-value" id="total">$0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample cart data
+        const cartData = [
+            { id: 1, name: 'Product 1', price: 29.99, quantity: 1, liked: false },
+            { id: 2, name: 'Product 2', price: 49.99, quantity: 2, liked: false },
+            { id: 3, name: 'Product 3', price: 19.99, quantity: 1, liked: false },
+        ];
+
+        const TAX_RATE = 0.08;
+
+        function renderCart() {
+            const cartItems = document.getElementById('cartItems');
+            
+            if (cartData.length === 0) {
+                cartItems.innerHTML = '<div class="empty-cart">Your cart is empty</div>';
+                updateTotals();
+                return;
+            }
+
+            cartItems.innerHTML = cartData.map(item => `
+                <div class="cart-item" data-id="${item.id}">
+                    <div class="item-image"></div>
+                    <div class="item-details">
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-price">$${item.price.toFixed(2)}</div>
+                    </div>
+                    <div class="item-controls">
+                        <div class="quantity-control">
+                            <button class="qty-minus">−</button>
+                            <span class="quantity-display">${item.quantity}</span>
+                            <button class="qty-plus">+</button>
+                        </div>
+                        <button class="heart-btn ${item.liked ? 'liked' : ''}">♥</button>
+                        <button class="delete-btn">Delete</button>
+                        <div class="item-total">$${(item.price * item.quantity).toFixed(2)}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            attachEventListeners();
+            updateTotals();
+        }
+
+        function attachEventListeners() {
+            document.querySelectorAll('.cart-item').forEach(itemEl => {
+                const id = parseInt(itemEl.dataset.id);
+
+                itemEl.querySelector('.qty-plus').addEventListener('click', () => {
+                    const item = cartData.find(i => i.id === id);
+                    item.quantity++;
+                    renderCart();
+                });
+
+                itemEl.querySelector('.qty-minus').addEventListener('click', () => {
+                    const item = cartData.find(i => i.id === id);
+                    if (item.quantity > 1) {
+                        item.quantity--;
+                        renderCart();
+                    }
+                });
+
+                itemEl.querySelector('.heart-btn').addEventListener('click', (e) => {
+                    const item = cartData.find(i => i.id === id);
+                    item.liked = !item.liked;
+                    e.target.classList.toggle('liked');
+                });
+
+                itemEl.querySelector('.delete-btn').addEventListener('click', () => {
+                    const index = cartData.findIndex(i => i.id === id);
+                    if (index > -1) {
+                        cartData.splice(index, 1);
+                        renderCart();
+                    }
+                });
+            });
+        }
+
+        function updateTotals() {
+            const subtotal = cartData.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const tax = subtotal * TAX_RATE;
+            const total = subtotal + tax;
+
+            document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById('tax').textContent = `$${tax.toFixed(2)}`;
+            document.getElementById('total').textContent = `$${total.toFixed(2)}`;
+        }
+
+        renderCart();
+    </script>
+</body>
+</html>
